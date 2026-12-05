@@ -93,13 +93,25 @@ def obter(ano: int, mes: int) -> bytes | None:
     raise RuntimeError(f"falha ao baixar {ano}-{mes:02d}")
 
 
+def carregar_feitos() -> pd.DataFrame:
+    """Meses já resumidos: o parquet local ou, sem ele (ex.: no GitHub Actions), o CSV versionado."""
+    if SAIDA.exists():
+        return pd.read_parquet(SAIDA)
+    csv = REPORTS_DIR / "projecao" / "serie_mensal.csv"
+    if csv.exists():
+        feitos = pd.read_csv(csv, dtype={"mes": str})
+        PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+        return feitos.drop(columns=["taxa_atraso", "taxa_cancelamento"], errors="ignore")
+    return pd.DataFrame()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--inicio", default="2015-01")
-    ap.add_argument("--fim", default="2026-12")
+    ap.add_argument("--fim", default=str(pd.Timestamp.today().to_period("M")))
     args = ap.parse_args()
 
-    feitos = pd.read_parquet(SAIDA) if SAIDA.exists() else pd.DataFrame()
+    feitos = carregar_feitos()
     ja = set(feitos["mes"]) if len(feitos) else set()
     linhas = []
     for p in pd.period_range(args.inicio, args.fim, freq="M"):
@@ -120,6 +132,8 @@ def main() -> None:
         parcial = pd.concat([feitos, pd.DataFrame(linhas)], ignore_index=True)
         parcial.sort_values(["escopo", "mes"]).to_parquet(SAIDA, index=False)
 
+    if not SAIDA.exists():
+        feitos.to_parquet(SAIDA, index=False)
     serie = pd.read_parquet(SAIDA).sort_values(["escopo", "mes"]).reset_index(drop=True)
     serie["taxa_atraso"] = serie["atrasados"] / serie["voos_validos"].where(serie["voos_validos"] > 0)
     serie["taxa_cancelamento"] = serie["cancelados"] / serie["voos_programados"].where(serie["voos_programados"] > 0)

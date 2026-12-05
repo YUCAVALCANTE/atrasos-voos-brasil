@@ -1,0 +1,89 @@
+name: Dados ANAC
+
+# Toda segunda-feira confere se a ANAC publicou meses novos do VRA (Voo Regular Ativo).
+# Havendo mês novo, atualiza a série mensal versionada (reports/projecao/serie_mensal.csv),
+# faz o commit e abre uma issue lembrando de rodar de novo a projeção, o dashboard e o modelo.
+
+on:
+  schedule:
+    - cron: "0 9 * * 1" # segunda, 06:00 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: dados-anac
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar
+        run: |
+          pip install "pandas>=2.2" "pyarrow>=15" "numpy>=1.26" "requests>=2.31"
+          pip install -e . --no-deps
+
+      - name: Atualizar a série mensal
+        run: python -m atrasos.serie_mensal --inicio 2015-01
+
+      - name: Conferir mudanças
+        id: mudou
+        run: |
+          if git diff --quiet -- reports/projecao/serie_mensal.csv; then
+            echo "novo=false" >> "$GITHUB_OUTPUT"
+            echo "Nenhum mês novo do VRA publicado." >> "$GITHUB_STEP_SUMMARY"
+          else
+            ultimo=$(tail -n +2 reports/projecao/serie_mensal.csv | cut -d, -f1 | sort | tail -1)
+            echo "novo=true" >> "$GITHUB_OUTPUT"
+            echo "ultimo=$ultimo" >> "$GITHUB_OUTPUT"
+            {
+              echo '| mês | escopo | voos | taxa de atraso | cancelamento |'
+              echo '|---|---|---:|---:|---:|'
+              git diff -U0 -- reports/projecao/serie_mensal.csv | grep '^+[0-9]' | cut -c2- \
+                | awk -F, '{printf "| %s | %s | %s | %.1f%% | %.1f%% |\n", $1, $2, $3, $8*100, $9*100}'
+            } > "$RUNNER_TEMP/tabela.md"
+            { echo "### Série mensal atualizada até $ultimo"; echo; cat "$RUNNER_TEMP/tabela.md"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Commit
+        id: commit
+        if: steps.mudou.outputs.novo == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/projecao/serie_mensal.csv
+          git commit -m "Dados ANAC: série mensal do VRA até ${{ steps.mudou.outputs.ultimo }}"
+          git push
+          echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Abrir issue
+        if: steps.mudou.outputs.novo == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create dados --color 0e8a16 --description "Atualização automática de dados" --force
+          {
+            echo "A ANAC publicou dados novos do VRA. A série mensal foi atualizada até **${{ steps.mudou.outputs.ultimo }}** no commit ${{ steps.commit.outputs.sha }}."
+            echo
+            cat "$RUNNER_TEMP/tabela.md"
+            echo
+            echo "**Para atualizar o resto do projeto (localmente):**"
+            echo "- [ ] \`python -m atrasos.projecao\` (projeção 2027–2028)"
+            echo "- [ ] ajustar \`ULTIMO_MES\` em \`config.py\`, rodar \`make pipeline\` e reavaliar o modelo"
+            echo "- [ ] \`python -m atrasos.dashboard_dados\` e copiar para o site"
+            echo "- [ ] revisar os números do README"
+            echo
+            echo "Execução: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } > "$RUNNER_TEMP/corpo.md"
+          gh issue create --title "Dados novos do VRA: até ${{ steps.mudou.outputs.ultimo }}" --label dados --body-file "$RUNNER_TEMP/corpo.md"
