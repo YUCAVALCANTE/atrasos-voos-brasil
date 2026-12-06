@@ -319,7 +319,7 @@ ROTULOS = {
 
 
 def exportar_dashboard(serie: pd.DataFrame, projecao: pd.DataFrame, resumo: list[dict]) -> None:
-    """Tabelas pequenas para a aba de projeção do dashboard (claude.ai e site)."""
+    """Tabelas pequenas para a aba de projeção do dashboard do site."""
     destino = REPORTS_DIR / "dashboard"
     destino.mkdir(parents=True, exist_ok=True)
     linhas = []

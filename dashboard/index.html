@@ -1,8 +1,8 @@
 <meta name="dash-one-writer">
 <style>
-  .vx { display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-family: var(--font-anthropic-sans); max-width: 1280px; margin-inline: auto; }
+  .vx { display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-family: var(--font-sans); max-width: 1280px; margin-inline: auto; }
   .vx-head { display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
-  .vx-title { font-family: var(--font-anthropic-serif); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .vx-title { font-family: var(--font-serif); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
   .vx-lede { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-body); max-width: 72ch; line-height: 1.5; }
   .vx-lede b { color: var(--color-fg); font-weight: 600; }
   .vx-bar { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; justify-content: space-between; }
@@ -17,7 +17,7 @@
   .vx-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--cds-gap-md); }
   .vx-tile { display: flex; flex-direction: column; gap: var(--cds-gap-xs); padding: 16px; background: var(--color-panel); border: 0; border-radius: var(--cds-radius); min-width: 0; }
   .vx-tile-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: 400; }
-  .vx-tile-value { font-family: var(--font-anthropic-sans); font-weight: 700; letter-spacing: -0.02em; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .vx-tile-value { font-family: var(--font-sans); font-weight: 700; letter-spacing: -0.02em; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.1; }
   .vx-tile-texto { font-size: var(--cds-font-size-heading); letter-spacing: 0; line-height: 1.3; }
   .vx-tile-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; align-self: flex-start; border-radius: 9999px; transition: color var(--cds-dur-slow); }
   .vx-tile.vx-pior .vx-tile-note, .vx-tile.vx-melhor .vx-tile-note { font-weight: 500; padding: 2px 10px 2px 8px; }
@@ -44,7 +44,7 @@
   .vx-chart { position: relative; min-height: 240px; }
   .vx-chart.vx-tall { min-height: 300px; }
   .vx-chart svg { display: block; overflow: visible; }
-  .vx-chart text { fill: var(--color-fg-muted); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+  .vx-chart text { fill: var(--color-fg-muted); font-size: var(--cds-font-size-caption); font-family: var(--font-sans); }
   .vx-chart .vx-strong { fill: var(--color-fg); }
   .vx-click { cursor: pointer; }
   .vx-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
